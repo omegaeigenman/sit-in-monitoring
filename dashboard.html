@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — CCS Sit-in Monitoring</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body>
+  <nav class="navbar dash-navbar">
+    <span class="dash-brand">Dashboard</span>
+    <ul class="nav-links" id="navLinks">
+      <li class="dropdown">
+        <a href="#" class="dropdown-toggle">Notification <span class="caret">▾</span></a>
+        <ul class="dropdown-menu"><li><a href="#">All Notifications</a></li><li><a href="#">Unread</a></li></ul>
+      </li>
+      <li><a href="dashboard.html">Home</a></li>
+      <li><a href="edit_profile.html">Edit Profile</a></li>
+      <li><a href="#">History</a></li>
+      <li><a href="#">Reservation</a></li>
+      <li><a href="#" class="btn-logout-nav" onclick="handleLogout()">Log out</a></li>
+    </ul>
+    <button class="hamburger" id="hamburger">&#9776;</button>
+  </nav>
+
+  <div class="dash-grid">
+
+    <!-- COL 1: Student Information -->
+    <div class="dash-col">
+      <div class="dash-col-header">Student Information</div>
+      <div class="dash-col-body student-info-body">
+        <div class="student-avatar-wrap">
+          <!-- Profile picture (real or initials) -->
+          <div class="avatar-ring" id="avatarRing">
+            <img id="avatarImg" src="" alt="" class="avatar-photo" style="display:none;"/>
+            <div class="avatar-initials" id="avatarInitials"></div>
+          </div>
+        </div>
+        <div class="student-divider"></div>
+        <div class="student-details" id="studentDetails">
+          <p style="color:#aaa;font-size:0.85rem;">Loading...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- COL 2: Announcement -->
+    <div class="dash-col">
+      <div class="dash-col-header ann-header">&#128227; Announcement</div>
+      <div class="dash-col-body ann-body">
+        <div id="annList"><p style="color:#aaa;font-size:0.85rem;">Loading announcements...</p></div>
+      </div>
+    </div>
+
+    <!-- COL 3: Rules and Regulation -->
+    <div class="dash-col">
+      <div class="dash-col-header rules-header">Rules and Regulation</div>
+      <div class="dash-col-body rules-body">
+        <h3 class="rules-uni">University of Cebu</h3>
+        <h4 class="rules-college">COLLEGE OF INFORMATION &amp; COMPUTER STUDIES</h4>
+        <h4 class="rules-title">LABORATORY RULES AND REGULATIONS</h4>
+        <p class="rules-intro">To avoid embarrassment and maintain camaraderie with your friends and superiors at our laboratories, please observe the following:</p>
+        <p class="rules-item">1. Maintain silence, proper decorum, and discipline inside the laboratory. Mobile phones, walkmans and other personal pieces of equipment must be switched off.</p>
+        <p class="rules-item">2. Games are not allowed inside the lab. This includes computer-related games, card games and other games that may disturb the operation of the lab.</p>
+        <p class="rules-item">3. Surfing the Internet is allowed only with the permission of the instructor. Downloading and installing of software are strictly prohibited.</p>
+        <p class="rules-item">4. Getting access to other websites not related to the course (especially pornographic and illicit sites) is strictly prohibited.</p>
+        <p class="rules-item">5. Deleting computer files and changing the set-up of the computer is a major offense.</p>
+        <p class="rules-item">6. Observe computer time usage carefully. A fifteen-minute allowance is given for each use. Otherwise, the unit will be given to those who wish to &ldquo;sit-in&rdquo;.</p>
+        <p class="rules-item">7. Observe proper decorum while inside the laboratory.</p>
+        <ul class="rules-sublist">
+          <li>Do not get inside the lab unless the instructor is present.</li>
+          <li>All bags, knapsacks, and the likes must be deposited at the counter.</li>
+          <li>Follow the seating arrangement of your instructor.</li>
+          <li>At the end of class, all software programs must be closed.</li>
+          <li>Return all chairs to their proper places after using.</li>
+        </ul>
+        <p class="rules-item">8. Chewing gum, eating, drinking, smoking, and other forms of vandalism are prohibited inside the lab.</p>
+        <p class="rules-item">9. Anyone causing a continual disturbance will be asked to leave the lab. Acts or gestures offensive to the members of the community, including public display of physical intimacy, are not tolerated.</p>
+        <p class="rules-item">10. Persons exhibiting hostile or threatening behavior such as yelling, swearing, or disregarding requests made by lab personnel will be asked to leave the lab.</p>
+        <p class="rules-item">11. For serious offense, the lab personnel may call the Civil Security Office (CSU) for assistance.</p>
+        <p class="rules-item">12. Any technical problem or difficulty must be addressed to the laboratory supervisor, student assistant or instructor immediately.</p>
+        <h4 class="rules-title" style="margin-top:0.9rem;">DISCIPLINARY ACTION</h4>
+        <ul class="rules-sublist">
+          <li><strong>First Offense</strong> &mdash; The Head or the Dean or OIC recommends to the Guidance Center for a suspension from classes for each offender.</li>
+          <li><strong>Second and Subsequent Offenses</strong> &mdash; A recommendation for a heavier sanction will be endorsed to the Guidance Center.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Login success modal -->
+  <div class="modal-overlay" id="loginModal">
+    <div class="modal-box">
+      <div class="modal-check">&#10003;</div>
+      <h2 class="modal-title">Successful Login!</h2>
+      <p class="modal-msg" id="modalWelcome"></p>
+      <button class="modal-ok" onclick="document.getElementById('loginModal').classList.remove('show')">OK</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+  <script src="db.js"></script>
+  <script src="script.js"></script>
+  <script>
+    // ── Load dashboard ────────────────────────────────────
+    async function loadDashboard() {
+      // 1. Check session
+      const sess = sessionGet();
+      if (!sess) { window.location.href = 'login.html'; return; }
+
+      // 2. Init DB
+      await initDB();
+
+      // 3. Fetch student
+      const student = dbGetStudent(sess.id_number);
+      if (!student) { sessionClear(); window.location.href = 'login.html'; return; }
+
+      // 4. Avatar — photo or initials
+      const pic      = getProfilePic(student.id_number);
+      const initials = ((student.firstname[0]||'') + (student.lastname[0]||'')).toUpperCase();
+
+      if (pic) {
+        const img = document.getElementById('avatarImg');
+        img.src   = pic;
+        img.style.display = 'block';
+        document.getElementById('avatarInitials').style.display = 'none';
+      } else {
+        document.getElementById('avatarInitials').textContent    = initials;
+        document.getElementById('avatarInitials').style.display  = 'flex';
+      }
+
+      // 5. Student details
+      const courseShort = COURSE_SHORT[student.course] || student.course;
+      const fullname    = [student.firstname, student.midname, student.lastname].filter(Boolean).join(' ');
+
+      document.getElementById('studentDetails').innerHTML = `
+        <div class="student-detail-row">
+          <span class="detail-icon">👤</span>
+          <span class="detail-text"><strong>Name:</strong> ${fullname}</span>
+        </div>
+        <div class="student-detail-row">
+          <span class="detail-icon">🎓</span>
+          <span class="detail-text"><strong>Course:</strong> ${courseShort}</span>
+        </div>
+        <div class="student-detail-row">
+          <span class="detail-icon">↕️</span>
+          <span class="detail-text"><strong>Year:</strong> ${student.year_level}</span>
+        </div>
+        <div class="student-detail-row">
+          <span class="detail-icon">✉️</span>
+          <span class="detail-text"><strong>Email:</strong> ${student.email}</span>
+        </div>
+        <div class="student-detail-row">
+          <span class="detail-icon">🪪</span>
+          <span class="detail-text"><strong>Address:</strong> ${student.address}</span>
+        </div>
+        <div class="student-detail-row">
+          <span class="detail-icon">⏱️</span>
+          <span class="detail-text"><strong>Session:</strong> ${student.session_cnt}</span>
+        </div>
+      `;
+
+      // 6. Show login success modal once
+      if (localStorage.getItem('ccs_show_modal') === '1') {
+        localStorage.removeItem('ccs_show_modal');
+        document.getElementById('modalWelcome').textContent = `Welcome! ${fullname}`;
+        document.getElementById('loginModal').classList.add('show');
+      }
+
+      // 7. Load announcements from admin
+      loadAnnouncements();
+    }
+
+    function loadAnnouncements() {
+      const list = JSON.parse(localStorage.getItem('ccs_announcements') || '[]');
+      const container = document.getElementById('annList');
+      if (!list.length) {
+        container.innerHTML = '<p style="color:#aaa;font-size:0.85rem;">No announcements yet.</p>';
+        return;
+      }
+      container.innerHTML = list.map(a => `
+        <div class="ann-item">
+          <div class="ann-meta">CCS Admin | ${a.date}</div>
+          ${a.text ? `<div class="ann-content">${a.text}</div>` : ''}
+          <hr class="ann-divider"/>
+        </div>`).join('');
+    }
+
+    // Run on DOMContentLoaded
+    document.addEventListener('DOMContentLoaded', loadDashboard);
+
+    function handleLogout() { sessionClear(); window.location.href = 'login.html'; }
+  </script>
+</body>
+</html>

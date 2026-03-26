@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin — CCS</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link rel="stylesheet" href="admin.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body class="admin-body">
+
+  <nav class="navbar admin-navbar">
+    <div class="admin-nav-brand">
+      <img src="CCS.png" alt="CCS" class="admin-logo" onerror="this.style.display='none'"/>
+      <span class="admin-brand">College of Computer Studies Admin</span>
+    </div>
+    <ul class="nav-links admin-nav" id="navLinks">
+      <li><a href="admin_dashboard.html" class="active">Home</a></li>
+      <li><a href="#" onclick="openModal('searchModal');return false;">Search</a></li>
+      <li><a href="admin_students.html">Students</a></li>
+      <li><a href="admin_sitin.html">Sit-in</a></li>
+      <li><a href="admin_sitin_records.html">View Sit-in Records</a></li>
+      <li><a href="admin_reports.html">Sit-in Reports</a></li>
+      <li><a href="admin_feedback.html">Feedback Reports</a></li>
+      <li><a href="admin_reservation.html">Reservation</a></li>
+      <li><a href="#" class="btn-logout-nav" onclick="adminLogout();return false;">Log out</a></li>
+    </ul>
+    <button class="hamburger" id="hamburger">&#9776;</button>
+  </nav>
+
+  <div class="admin-main">
+    <div class="admin-two-col">
+
+      <!-- Statistics -->
+      <div class="admin-card">
+        <div class="admin-card-header">&#128200; Statistics</div>
+        <div class="admin-card-body">
+          <p class="stat-line"><strong>Students Registered:</strong> <span id="statReg">0</span></p>
+          <p class="stat-line"><strong>Currently Sit-in:</strong> <span id="statCur">0</span></p>
+          <p class="stat-line"><strong>Total Sit-in:</strong> <span id="statTot">0</span></p>
+          <div class="chart-wrap">
+            <canvas id="pieChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Announcement -->
+      <div class="admin-card">
+        <div class="admin-card-header">&#128227; Announcement</div>
+        <div class="admin-card-body">
+          <p style="font-size:0.88rem;color:#555;margin-bottom:0.4rem;">New Announcement</p>
+          <textarea id="annText" class="admin-textarea" rows="3"></textarea>
+          <button class="admin-btn-green" onclick="postAnnouncement()">Submit</button>
+          <h3 class="posted-label">Posted Announcement</h3>
+          <hr class="admin-hr"/>
+          <div id="annList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search Modal -->
+  <div class="modal-overlay" id="searchModal">
+    <div class="modal-box search-modal-box">
+      <div class="modal-header-row">
+        <h3 class="modal-inner-title">Search Student</h3>
+        <button class="modal-close-x" onclick="closeModal('searchModal')">&#x2715;</button>
+      </div>
+      <input type="text" class="form-input" id="searchInput" placeholder="Search..." oninput="doSearch()"/>
+      <hr class="admin-hr" style="margin:0.9rem 0 0.7rem;"/>
+      <div style="text-align:right;">
+        <button class="admin-btn-blue" onclick="doSearch()">Search</button>
+      </div>
+      <div id="searchResults" style="margin-top:0.8rem;"></div>
+    </div>
+  </div>
+   <div class="modal-overlay" id="sitinModal">
+  <div class="modal-box sitin-modal-box">
+    <div class="modal-header-row">
+      <h3 class="modal-inner-title">Sit In Form</h3>
+      <button class="modal-close-x" onclick="closeModal('sitinModal')">&#x2715;</button>
+    </div>
+    <div class="sitin-form-grid">
+      <label class="sitin-label">ID Number:</label>
+      <input class="form-input" id="sId" readonly style="background:#f8f9fc;">
+
+      <label class="sitin-label">Student Name:</label>
+      <input class="form-input" id="sName" readonly style="background:#f8f9fc;">
+
+      <label class="sitin-label">Purpose:</label>
+      <select class="form-input form-select" id="sPurpose">
+        <option value="" disabled selected>Select programming language</option>
+        </select>
+
+      <label class="sitin-label">Lab:</label>
+      <select class="form-input form-select" id="sLab">
+        <option value="" disabled selected>Select lab room</option>
+        <option value="524">Room 524</option>
+        <option value="526">Room 526</option>
+        <option value="530">Room 530</option>
+        <option value="542">Room 542</option>
+        <option value="544">Room 544</option>
+      </select>
+
+      <label class="sitin-label">Remaining Session:</label>
+      <input class="form-input" id="sSession" readonly style="background:#f8f9fc;">
+    </div>
+    <div class="modal-footer-row" style="margin-top:1rem;">
+      <button class="admin-btn-gray" onclick="closeModal('sitinModal')">Close</button>
+      <button class="admin-btn-blue" onclick="submitSitinFromDashboard()">Sit In</button>
+    </div>
+  </div>
+</div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+  <script src="db.js"></script>
+  <script src="script.js"></script>
+  <script>
+    requireAdmin();
+    let pieChart = null;
+
+    initDB().then(() => {
+      loadStats();
+      buildPie();
+      loadAnnouncements();
+    });
+
+    function loadStats() {
+      document.getElementById('statReg').textContent = dbCountStudents();
+      document.getElementById('statCur').textContent = dbCountActiveSitins();
+      document.getElementById('statTot').textContent = dbCountTotalSitins();
+    }
+
+    function buildPie() {
+      const data = dbGetSitinsByPurpose();
+      let labels = [], counts = [];
+      if (data.length) {
+        data.forEach(d => { labels.push(d.purpose); counts.push(d.count); });
+      } else {
+        // No sit-ins yet — show placeholder
+        labels = ['No sit-ins yet']; counts = [1];
+      }
+      const colors = ['#3b82f6','#ef4444','#f59e0b','#f97316','#ec4899','#06b6d4',
+                      '#8b5cf6','#22c55e','#84cc16','#14b8a6','#f43f5e','#a855f7',
+                      '#0ea5e9','#d97706','#65a30d','#059669','#7c3aed','#db2777'];
+      const ctx = document.getElementById('pieChart').getContext('2d');
+      if (pieChart) pieChart.destroy();
+      pieChart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels,
+          datasets: [{ data: counts, backgroundColor: colors.slice(0,labels.length), borderWidth: 1 }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { position: 'top', labels: { font: { size: 11 }, boxWidth: 14 } },
+            title: { display: true, text: 'Sit-ins by Programming Language', font: { size: 12 } }
+          }
+        }
+      });
+    }
+
+    function loadAnnouncements() {
+      const list = JSON.parse(localStorage.getItem('ccs_announcements') || '[]');
+      if (!list.length) {
+        list.push({ date:'2026-Feb-11', text:'' });
+        list.push({ date:'2024-May-08', text:'Important Announcement — We are excited to announce the launch of our new website! 🎉 Explore our latest products and services now!' });
+        localStorage.setItem('ccs_announcements', JSON.stringify(list));
+      }
+      document.getElementById('annList').innerHTML = list.map(a => `
+        <div style="padding:0.4rem 0;">
+          <div class="ann-post-meta">CCS Admin | ${a.date}</div>
+          ${a.text ? `<div class="ann-post-text">${a.text}</div>` : ''}
+          <hr class="admin-hr" style="margin-top:0.5rem;"/>
+        </div>`).join('');
+    }
+
+    function postAnnouncement() {
+      const text = document.getElementById('annText').value.trim();
+      if (!text) { showToast('Please enter an announcement.', 'error'); return; }
+      const list = JSON.parse(localStorage.getItem('ccs_announcements') || '[]');
+      list.unshift({ date: fmtDate(new Date()), text });
+      localStorage.setItem('ccs_announcements', JSON.stringify(list));
+      document.getElementById('annText').value = '';
+      loadAnnouncements();
+      showToast('Announcement posted!', 'success');
+    }
+
+    function doSearch() {
+  const q = val('searchInput');
+  if (!q) { 
+    document.getElementById('searchResults').innerHTML = ''; 
+    return; 
+  }
+  
+  const r = db.exec(
+    `SELECT id_number, firstname, lastname, course, year_level, session_cnt FROM students
+     WHERE id_number LIKE ? OR firstname LIKE ? OR lastname LIKE ?`,
+    [`%${q}%`, `%${q}%`, `%${q}%`]
+  );
+  
+  const el = document.getElementById('searchResults');
+  
+  if (!r.length || !r[0].values.length) {
+    el.innerHTML = '<p style="color:#888;font-size:0.88rem;">No students found.</p>'; 
+    return;
+  }
+  
+  // Map results to clickable rows that redirect to the Sit-in page
+  // Replace the el.innerHTML section inside doSearch() with this:
+el.innerHTML = r[0].values.map(row => `
+  <div class="search-result-row" 
+       style="cursor:pointer; border-bottom:1px solid #eee; padding:10px;"
+       onclick="window.location.href='admin_sitin.html?id=${row[0]}'">
+    <strong>${row[0]}</strong> — ${row[1]} ${row[2]}
+    <span style="float:right; background:#2563eb; color:#fff; padding:2px 8px; border-radius:4px; font-size:0.75rem;">
+      Select Student →
+    </span>
+  </div>`).join('');
+}
+   // 1. Updated Search Function
+function doSearch() {
+  const q = val('searchInput');
+  if (!q) { document.getElementById('searchResults').innerHTML = ''; return; }
+  const r = db.exec(
+    `SELECT id_number,firstname,lastname,course,year_level,session_cnt FROM students
+     WHERE id_number LIKE ? OR firstname LIKE ? OR lastname LIKE ?`,
+    [`%${q}%`,`%${q}%`,`%${q}%`]
+  );
+  const el = document.getElementById('searchResults');
+  if (!r.length || !r[0].values.length) {
+    el.innerHTML = '<p style="color:#888;font-size:0.88rem;">No students found.</p>'; return;
+  }
+  el.innerHTML = r[0].values.map(row => `
+    <div class="search-result-row" style="cursor:pointer;" onclick="quickSitin('${row[0]}')">
+      <strong>${row[0]}</strong> — ${row[1]} ${row[2]}
+      <span style="float:right; color:#2563eb;">Click to Sit-in →</span>
+    </div>`).join('');
+}
+
+// 2. Function to open the modal and fill data
+function quickSitin(id_number) {
+  const s = dbGetStudent(id_number);
+  if (!s) return;
+  
+  // Fill the fields
+  document.getElementById('sId').value = s.id_number;
+  document.getElementById('sName').value = [s.firstname, s.lastname].join(' ');
+  document.getElementById('sSession').value = s.session_cnt;
+  
+  // Populate Purpose dropdown if empty
+  const sel = document.getElementById('sPurpose');
+  if(sel.options.length <= 1) {
+     PROG_LANGUAGES.forEach(lang => {
+        const opt = document.createElement('option');
+        opt.value = opt.textContent = lang;
+        sel.appendChild(opt);
+     });
+  }
+
+  closeModal('searchModal'); // Close search
+  openModal('sitinModal');   // Open form
+}
+
+// 3. Function to save the sit-in from the dashboard
+function submitSitinFromDashboard() {
+  const id = val('sId');
+  const name = val('sName');
+  const purpose = val('sPurpose');
+  const lab = val('sLab');
+  const session = parseInt(val('sSession'));
+
+  if (!purpose || !lab) { showToast('Please select Purpose and Lab', 'error'); return; }
+
+  dbAddSitin(id, name, purpose, lab, session);
+  showToast('Sit-in recorded!', 'success');
+  closeModal('sitinModal');
+  loadStats(); // Update the dashboard counters
+  // Redirect to the Sit-in page so the new record is visible
+  setTimeout(() => { window.location.href = 'admin_sitin.html'; }, 800);
+}
+  </script>
+</body>
+</html>
