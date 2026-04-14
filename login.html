@@ -69,7 +69,7 @@
   <script src="script.js"></script>
   <script>
     if (sessionGet()) window.location.href = 'dashboard.html';
-    if (localStorage.getItem('ccs_admin_session') === '1') window.location.href = 'admin_dashboard.html';
+  //  if (localStorage.getItem('ccs_admin_session') === '1') window.location.href = 'admin_dashboard.html';
 
     let dbReady = false;
     initDB().then(() => { dbReady = true; });
